@@ -1,0 +1,455 @@
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  #app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1rem 0.5rem;
+    gap: 12px;
+    min-height: 600px;
+  }
+  #header {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  #status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #3B6D11;
+    display: inline-block;
+    margin-right: 6px;
+  }
+  #status-label {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+  #canvas-wrapper {
+    position: relative;
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-lg);
+    overflow: hidden;
+    background: #fff;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  #canvas { display: block; }
+  #tools {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .tool-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .color-btn {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+    flex-shrink: 0;
+  }
+  .color-btn:hover { transform: scale(1.15); }
+  .color-btn.active { border-color: var(--color-text-primary); }
+  .size-btn {
+    background: var(--color-background-secondary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-md);
+    padding: 4px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--color-text-primary);
+    transition: background 0.1s;
+  }
+  .size-btn:hover { background: var(--color-background-primary); }
+  .size-btn.active {
+    background: var(--color-text-primary);
+    color: var(--color-background-primary);
+    border-color: var(--color-text-primary);
+  }
+  #eraser-btn {
+    background: var(--color-background-secondary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-md);
+    padding: 4px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--color-text-primary);
+    margin-left: auto;
+  }
+  #eraser-btn.active {
+    background: var(--color-text-primary);
+    color: var(--color-background-primary);
+  }
+  #clear-btn {
+    background: none;
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-md);
+    padding: 4px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--color-text-secondary);
+  }
+  #send-btn {
+    width: 100%;
+    max-width: 420px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    background: var(--color-text-primary);
+    color: var(--color-background-primary);
+    border: none;
+    border-radius: var(--border-radius-lg);
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    letter-spacing: 0.03em;
+  }
+  #send-btn:hover { opacity: 0.85; }
+  #send-btn:active { transform: scale(0.98); }
+  #send-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  #send-btn.sending {
+    background: #1D9E75;
+    pointer-events: none;
+  }
+  #feedback {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    text-align: center;
+    min-height: 16px;
+    transition: opacity 0.3s;
+  }
+  #config-panel {
+    width: 100%;
+    max-width: 420px;
+    background: var(--color-background-secondary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #config-panel summary {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    user-select: none;
+    font-weight: 500;
+  }
+  #config-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .config-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .config-label {
+    font-size: 11px;
+    color: var(--color-text-secondary);
+    width: 110px;
+    flex-shrink: 0;
+  }
+  .config-input {
+    flex: 1;
+    font-size: 12px;
+    padding: 5px 8px;
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-primary);
+    color: var(--color-text-primary);
+    font-family: var(--font-mono);
+  }
+  #save-config-btn {
+    font-size: 12px;
+    padding: 5px 14px;
+    background: var(--color-text-primary);
+    color: var(--color-background-primary);
+    border: none;
+    border-radius: var(--border-radius-md);
+    cursor: pointer;
+    margin-top: 4px;
+    align-self: flex-end;
+  }
+  .separator {
+    width: 1px;
+    height: 20px;
+    background: var(--color-border-tertiary);
+    margin: 0 2px;
+  }
+</style>
+
+<div id="app">
+  <div id="header">
+    <span id="title">Walkie Draw</span>
+    <span><span id="status-dot"></span><span id="status-label">sin configurar</span></span>
+  </div>
+
+  <div id="canvas-wrapper">
+    <canvas id="canvas" width="400" height="340"></canvas>
+  </div>
+
+  <div id="tools">
+    <div class="tool-row">
+      <button class="color-btn active" style="background:#1a1a1a" data-color="#1a1a1a"></button>
+      <button class="color-btn" style="background:#E24B4A" data-color="#E24B4A"></button>
+      <button class="color-btn" style="background:#378ADD" data-color="#378ADD"></button>
+      <button class="color-btn" style="background:#1D9E75" data-color="#1D9E75"></button>
+      <button class="color-btn" style="background:#EF9F27" data-color="#EF9F27"></button>
+      <button class="color-btn" style="background:#D4537E" data-color="#D4537E"></button>
+      <button class="color-btn" style="background:#7F77DD" data-color="#7F77DD"></button>
+      <div class="separator"></div>
+      <button id="eraser-btn">borrar</button>
+      <button id="clear-btn">limpiar</button>
+    </div>
+    <div class="tool-row">
+      <span style="font-size:11px;color:var(--color-text-secondary);margin-right:2px;">grosor</span>
+      <button class="size-btn active" data-size="3">S</button>
+      <button class="size-btn" data-size="7">M</button>
+      <button class="size-btn" data-size="14">L</button>
+      <button class="size-btn" data-size="24">XL</button>
+    </div>
+  </div>
+
+  <button id="send-btn" disabled>enviar dibujo</button>
+  <div id="feedback"></div>
+
+  <details id="config-panel">
+    <summary>configuración de Firebase</summary>
+    <div id="config-fields">
+      <div class="config-row">
+        <span class="config-label">URL de Firebase</span>
+        <input class="config-input" id="fb-url" placeholder="https://tu-proyecto.firebaseio.com" />
+      </div>
+      <div class="config-row">
+        <span class="config-label">Canal (ej: AB)</span>
+        <input class="config-input" id="fb-canal" placeholder="canal_AB" value="canal_AB" />
+      </div>
+      <button id="save-config-btn">guardar</button>
+    </div>
+  </details>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+ctx.fillStyle = '#ffffff';
+ctx.fillRect(0, 0, canvas.width, canvas.height);
+ctx.lineCap = 'round';
+ctx.lineJoin = 'round';
+
+let drawing = false;
+let currentColor = '#1a1a1a';
+let currentSize = 3;
+let erasing = false;
+let hasDrawing = false;
+let currentStroke = [];
+let fbUrl = '';
+let fbCanal = 'canal_AB';
+
+const sendBtn = document.getElementById('send-btn');
+const feedback = document.getElementById('feedback');
+const statusDot = document.getElementById('status-dot');
+const statusLabel = document.getElementById('status-label');
+
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  if (e.touches) {
+    return {
+      x: Math.round((e.touches[0].clientX - rect.left) * scaleX),
+      y: Math.round((e.touches[0].clientY - rect.top) * scaleY)
+    };
+  }
+  return {
+    x: Math.round((e.clientX - rect.left) * scaleX),
+    y: Math.round((e.clientY - rect.top) * scaleY)
+  };
+}
+
+function startDraw(e) {
+  e.preventDefault();
+  drawing = true;
+  const pos = getPos(e);
+  currentStroke = [{x: pos.x, y: pos.y}];
+  ctx.beginPath();
+  ctx.moveTo(pos.x, pos.y);
+}
+
+function draw(e) {
+  e.preventDefault();
+  if (!drawing) return;
+  const pos = getPos(e);
+  currentStroke.push({x: pos.x, y: pos.y});
+  ctx.strokeStyle = erasing ? '#ffffff' : currentColor;
+  ctx.lineWidth = erasing ? currentSize * 2 : currentSize;
+  ctx.lineTo(pos.x, pos.y);
+  ctx.stroke();
+}
+
+function endDraw(e) {
+  if (!drawing) return;
+  drawing = false;
+  if (currentStroke.length > 0) {
+    hasDrawing = true;
+    sendBtn.disabled = false;
+  }
+  currentStroke = [];
+}
+
+canvas.addEventListener('mousedown', startDraw);
+canvas.addEventListener('mousemove', draw);
+canvas.addEventListener('mouseup', endDraw);
+canvas.addEventListener('mouseleave', endDraw);
+canvas.addEventListener('touchstart', startDraw, {passive: false});
+canvas.addEventListener('touchmove', draw, {passive: false});
+canvas.addEventListener('touchend', endDraw);
+
+document.querySelectorAll('.color-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentColor = btn.dataset.color;
+    erasing = false;
+    document.getElementById('eraser-btn').classList.remove('active');
+  });
+});
+
+document.querySelectorAll('.size-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentSize = parseInt(btn.dataset.size);
+  });
+});
+
+document.getElementById('eraser-btn').addEventListener('click', function() {
+  erasing = !erasing;
+  this.classList.toggle('active', erasing);
+  document.querySelectorAll('.color-btn').forEach(b => b.classList.toggle('active', !erasing && b.dataset.color === currentColor));
+});
+
+document.getElementById('clear-btn').addEventListener('click', () => {
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  hasDrawing = false;
+  sendBtn.disabled = true;
+  setFeedback('');
+});
+
+document.getElementById('save-config-btn').addEventListener('click', () => {
+  fbUrl = document.getElementById('fb-url').value.trim().replace(/\/$/, '');
+  fbCanal = document.getElementById('fb-canal').value.trim() || 'canal_AB';
+  if (fbUrl) {
+    statusDot.style.background = '#1D9E75';
+    statusLabel.textContent = 'listo para enviar';
+    setFeedback('Firebase configurado correctamente');
+  } else {
+    statusDot.style.background = '#E24B4A';
+    statusLabel.textContent = 'sin configurar';
+  }
+});
+
+function setFeedback(msg) {
+  feedback.textContent = msg;
+}
+
+// Convierte el canvas a imagen Base64 reducida a 120x120
+function canvasToBase64() {
+  const offscreen = document.createElement('canvas');
+  offscreen.width = 60;
+  offscreen.height = 60;
+  const offCtx = offscreen.getContext('2d');
+  offCtx.fillStyle = '#ffffff';
+  offCtx.fillRect(0, 0, 120, 120);
+  offCtx.drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, 60, 60);
+  
+  // Obtener píxeles crudos RGB
+  const imageData = offCtx.getImageData(0, 0, 60, 60);
+  const pixels = imageData.data; // RGBA
+  
+  // Convertir a RGB (sin alpha)
+  const rgb = new Uint8Array(60 * 60 * 3);
+  for (let i = 0; i < 60 * 60; i++) {
+    rgb[i * 3]     = pixels[i * 4];     // R
+    rgb[i * 3 + 1] = pixels[i * 4 + 1]; // G
+    rgb[i * 3 + 2] = pixels[i * 4 + 2]; // B
+  }
+  
+  // Convertir a Base64
+  let binary = '';
+  for (let i = 0; i < rgb.length; i++) {
+    binary += String.fromCharCode(rgb[i]);
+  }
+  return btoa(binary);
+}
+
+sendBtn.addEventListener('click', async () => {
+  if (!fbUrl) {
+    setFeedback('Primero configura tu URL de Firebase abajo');
+    document.getElementById('config-panel').open = true;
+    return;
+  }
+  if (!hasDrawing) return;
+
+  sendBtn.classList.add('sending');
+  sendBtn.textContent = 'enviando...';
+  setFeedback('Convirtiendo imagen...');
+
+  const base64 = canvasToBase64();
+  setFeedback(`Tamaño imagen: ~${Math.round(base64.length / 1024)} KB`);
+
+  const payload = {
+    imagen: base64,
+    timestamp: Date.now(),
+    estado: 'nuevo'
+  };
+
+  try {
+    const res = await fetch(`${fbUrl}/${fbCanal}.json`, {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      sendBtn.textContent = 'enviado!';
+      sendBtn.style.background = '#1D9E75';
+      setFeedback('Dibujo enviado correctamente ✓');
+      setTimeout(() => {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        hasDrawing = false;
+        sendBtn.disabled = true;
+        sendBtn.classList.remove('sending');
+        sendBtn.textContent = 'enviar dibujo';
+        sendBtn.style.background = '';
+      }, 2000);
+    } else {
+      throw new Error('Error ' + res.status);
+    }
+  } catch (err) {
+    sendBtn.classList.remove('sending');
+    sendBtn.textContent = 'enviar dibujo';
+    setFeedback('Error: revisa tu URL de Firebase (' + err.message + ')');
+  }
+});
+</script>
